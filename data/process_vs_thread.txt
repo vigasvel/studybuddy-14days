@@ -1,0 +1,1 @@
+﻿A process is an independent program in execution with its own memory space and resources. Threads live inside a process and share its memory space while keeping separate stacks and program counters. Processes provide stronger isolation; threads are lighter and faster to create but require synchronization (locks, semaphores) to avoid race conditions.

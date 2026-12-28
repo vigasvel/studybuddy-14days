@@ -82,3 +82,21 @@ def make_quiz(topic: str, count: int = 3) -> QuizSet:
             return QuizSet(topic=topic, questions=payload)
         return QuizSet.model_validate(payload)
     return QuizSet.model_validate(raw)
+
+
+summarise_prompt = ChatPromptTemplate.from_template(
+    "Summarise for a beginner in 5 bullets:\n\n{text}"
+)
+summarise_chain = summarise_prompt | get_llm() | StrOutputParser()
+
+
+def summarise_stuff(text: str, max_chars: int = 8000) -> str:
+    return summarise_chain.invoke({"text": text[:max_chars]})
+
+
+def summarise_map_reduce(docs) -> str:
+    non_empty = [d for d in docs if d.page_content and d.page_content.strip()]
+    if not non_empty:
+        return "No extractable text found in documents to summarise."
+    parts = summarise_chain.batch([{"text": d.page_content} for d in non_empty])
+    return summarise_chain.invoke({"text": "\n\n".join(parts)})

@@ -1,6 +1,7 @@
 ﻿import streamlit as st
 from langchain_core.messages import AIMessage, HumanMessage
-from studybuddy.chains import make_flashcards, study_chain
+from studybuddy.chains import make_flashcards, study_chain, summarise_map_reduce
+from studybuddy.loaders import load_all
 from studybuddy.chat import chat, create_history
 
 st.set_page_config(page_title="StudyBuddy v0.1", page_icon="📚", layout="wide")
@@ -18,6 +19,12 @@ with st.sidebar:
     col1, col2 = st.columns(2)
     explain_clicked = col1.button("Explain", use_container_width=True)
     flashcards_clicked = col2.button("Flashcards", use_container_width=True)
+
+    if st.button("Summarise my notes", use_container_width=True):
+        with st.spinner("Loading data/ and summarising..."):
+            docs = load_all("data")
+            summary = summarise_map_reduce(docs)
+            st.session_state.sidebar_output = ("summary", f"{len(docs)} doc(s) in data/", summary)
 
     if st.button("Clear Chat", use_container_width=True):
         st.session_state.history = create_history()
@@ -45,6 +52,9 @@ with st.sidebar:
         st.divider()
         if mode == "explain":
             st.subheader(f"Revision Notes: {out_topic}")
+            st.markdown(data)
+        elif mode == "summary":
+            st.subheader(f"Notes Summary ({out_topic})")
             st.markdown(data)
         elif mode == "flashcards":
             st.subheader(f"Flashcards: {out_topic}")
