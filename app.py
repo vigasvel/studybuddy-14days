@@ -1,6 +1,7 @@
 ﻿import streamlit as st
 from langchain_core.messages import AIMessage, HumanMessage
-from studybuddy.chains import make_flashcards, study_chain, summarise_map_reduce
+from studybuddy.chains import make_flashcards, study_chain
+from studybuddy.rag import ask_with_sources, summarise_map_reduce
 from studybuddy.loaders import load_all
 from studybuddy.chat import chat, create_history
 
@@ -25,6 +26,12 @@ with st.sidebar:
             docs = load_all("data")
             summary = summarise_map_reduce(docs)
             st.session_state.sidebar_output = ("summary", f"{len(docs)} doc(s) in data/", summary)
+
+    note_question = st.text_input("Ask my notes", placeholder="Ask a question about your notes...")
+    if st.button("Ask my notes", use_container_width=True) and note_question.strip():
+        with st.spinner("Searching notes and generating grounded answer..."):
+            result = ask_with_sources(note_question.strip())
+            st.session_state.sidebar_output = ("rag", note_question.strip(), result)
 
     if st.button("Clear Chat", use_container_width=True):
         st.session_state.history = create_history()
@@ -56,6 +63,15 @@ with st.sidebar:
         elif mode == "summary":
             st.subheader(f"Notes Summary ({out_topic})")
             st.markdown(data)
+        elif mode == "rag":
+            st.subheader(f"Ask my notes: {out_topic}")
+            st.markdown(data["answer"])
+            with st.expander("Sources"):
+                if not data["sources"]:
+                    st.write("No sources retrieved.")
+                for item in data["sources"]:
+                    st.markdown(f"**{item['source']}** (page: {item['page']})")
+                    st.caption(item["snippet"])
         elif mode == "flashcards":
             st.subheader(f"Flashcards: {out_topic}")
             for i, card in enumerate(data.cards, 1):
